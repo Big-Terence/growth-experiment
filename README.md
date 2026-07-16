@@ -25,6 +25,28 @@ sudo apt install ffmpeg        # ou : brew install ffmpeg
 pip install -r requirements.txt
 ```
 
+## Skill Claude Code disponible partout (`~/.claude/skills`)
+
+Le dossier `.claude/skills/detect-cuts/` est **autonome** (il embarque
+`video_cuts.py` et `requirements.txt`). Dans ce repo, Claude le charge
+automatiquement. Pour l'avoir dans **toutes** tes sessions Claude Code,
+quel que soit le projet, copie-le une fois sur ta machine :
+
+```bash
+git clone --depth 1 -b claude/video-cut-detection-kh2r4m \
+  https://github.com/Big-Terence/growth-experiment /tmp/ge \
+  && mkdir -p ~/.claude/skills \
+  && rm -rf ~/.claude/skills/detect-cuts \
+  && cp -r /tmp/ge/.claude/skills/detect-cuts ~/.claude/skills/ \
+  && rm -rf /tmp/ge
+```
+
+(Retire `-b claude/video-cut-detection-kh2r4m` une fois la branche mergée sur main.)
+
+Ensuite, dans n'importe quel projet : « trouve les cuts de cette vidéo »
+déclenche le skill automatiquement, ou `/detect-cuts <fichier_ou_url>`
+pour forcer.
+
 ## Usage
 
 ```bash

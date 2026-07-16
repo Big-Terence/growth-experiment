@@ -19,14 +19,18 @@ génération/réplication du mouvement. Ne jamais cumuler les flags entre eux.
 
 ## Étapes
 
+Le script `video_cuts.py` et son `requirements.txt` vivent dans le répertoire
+de base de ce skill (indiqué au chargement) — noté `<SKILL_DIR>` ci-dessous.
+Le skill est autonome : il fonctionne dans n'importe quel projet.
+
 1. Vérifier les prérequis (une seule fois par session) :
    ```bash
    which ffmpeg || sudo apt install -y ffmpeg
-   python3 -c "import scenedetect" 2>/dev/null || pip install -r requirements.txt
+   python3 -c "import scenedetect" 2>/dev/null || pip install -r "<SKILL_DIR>/requirements.txt"
    ```
 2. Lancer la détection (l'argument peut être un fichier local ou une URL http(s)) :
    ```bash
-   python3 video_cuts.py "<video>" --out output/<slug> --contact-sheet
+   python3 "<SKILL_DIR>/video_cuts.py" "<video>" --out output/<slug> --contact-sheet
    ```
 3. Lire `output/<slug>/cuts.json` :
    - `cut_timestamps` : tous les timestamps de cuts en secondes ;
