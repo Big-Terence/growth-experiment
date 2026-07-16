@@ -28,3 +28,9 @@ Règles pour Claude :
 - `--detailed-motion` (off par défaut) : 3 images par plan (première frame, milieu,
   dernière frame avant le cut suivant) — à activer uniquement quand on a besoin de
   la continuité du mouvement pour la génération, car ça triple le nombre d'images.
+- `--extreme-motion` (off par défaut) : detailed-motion + bisection récursive — si
+  le mouvement entre deux images consécutives est ambigu (juge local HSV gratuit,
+  ou `--judge claude` pour un jugement IA), une image est insérée entre les deux,
+  récursivement. En mode extrême, `frames` dans cuts.json est une liste ordonnée
+  `[{role: start|refine|middle|end, time, path}]` et les fichiers sont nommés
+  `shot_NNN_t<ms>.jpg` (tri alphabétique = chronologique).

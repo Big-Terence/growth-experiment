@@ -42,3 +42,20 @@ répliquer/générer la vidéo et a besoin du mouvement complet de chaque plan :
 (`shot_NNN_c_end.jpg`). Dans `cuts.json`, chaque plan gagne alors un objet
 `frames` avec `start`/`middle`/`end` (time + path). Le tri alphabétique des
 fichiers = ordre chronologique.
+
+## Mode raffinement extrême (--extreme-motion)
+
+Pour les vidéos avec des mouvements très rapides où 3 images par plan ne
+suffisent pas : après les ancres début/milieu/fin, un juge vérifie chaque paire
+d'images consécutives et insère une image au milieu des deux timestamps si le
+mouvement est ambigu, récursivement (bisection), jusqu'à ce que le mouvement
+soit clair. Les plans calmes ne reçoivent rien, les plans d'action jusqu'à 8
+images en plus (`--max-extra-per-shot`).
+
+- Juge par défaut : `local` (diff HSV, gratuit). `--judge claude` = jugement
+  sémantique par modèle de vision (nécessite `ANTHROPIC_API_KEY` et
+  `pip install anthropic`).
+- Fichiers : `shot_NNN_t<ms>.jpg` (tri alphabétique = chronologique) ;
+  `cuts.json` → `frames` = liste `[{role: start|refine|middle|end, time, path}]`.
+- Trop/pas assez d'images → ajuster `--motion-threshold` (défaut 30, plus bas
+  = plus d'images).

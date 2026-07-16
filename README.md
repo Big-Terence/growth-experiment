@@ -65,6 +65,10 @@ Sorties dans le dossier `--out` (défaut `cuts_output/`) :
 | `--min-scene-len` | `0.25` | durée minimale d'un plan en secondes (anti faux positifs) |
 | `--frame-pos` | `start` | image extraite au début (`start`), milieu (`middle`) ou fin (`end`) du plan |
 | `--detailed-motion` | off | 3 images par plan : première frame, milieu exact, dernière frame avant le cut suivant — pour donner la continuité du mouvement au modèle de génération (3x plus d'images, à activer seulement quand nécessaire) |
+| `--extreme-motion` | off | comme `--detailed-motion`, puis **raffinement récursif** : tant que le mouvement entre deux images consécutives d'un plan est jugé ambigu, une image est insérée au milieu des deux timestamps (bisection), jusqu'à ce que le mouvement soit clair. Les plans calmes ne reçoivent aucune image en plus, les plans rapides en reçoivent jusqu'à `--max-extra-per-shot` (8) |
+| `--judge` | `local` | juge de clarté pour `--extreme-motion` : `local` = différence de contenu HSV entre les deux images (gratuit, aucune API) ; `claude` = un modèle de vision (API Anthropic, `ANTHROPIC_API_KEY` requis) juge sémantiquement si le mouvement est interpolable |
+| `--motion-threshold` | `30.0` | seuil du juge local (0-255) — plus bas = plus d'images intermédiaires |
+| `--judge-model` | `claude-opus-4-8` | modèle pour `--judge claude` (ex. `claude-haiku-4-5` pour réduire le coût) |
 | `--detector` | `adaptive` | `content` pour le ContentDetector classique (`--content-threshold`) |
 
 S'il **manque des cuts** : baisse le seuil (`--threshold 2.0` ou `--ffmpeg-threshold 0.2`)
