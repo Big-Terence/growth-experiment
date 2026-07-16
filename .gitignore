@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+cuts_output/
+output/
+*.mp4
+*.mov
+*.webm
