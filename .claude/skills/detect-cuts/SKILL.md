@@ -32,3 +32,13 @@ description: Détecte tous les cuts d'une vidéo (sans IA — PySceneDetect/ffmp
 - Trop de cuts (flashs, transitions lumineuses) → `--threshold 4.0` ou
   `--min-scene-len 0.4`.
 - Frame de transition floue au début d'un plan → `--frame-pos middle`.
+
+## Mode continuité de mouvement (--detailed-motion)
+
+Off par défaut (triple le nombre d'images). L'activer quand l'utilisateur veut
+répliquer/générer la vidéo et a besoin du mouvement complet de chaque plan :
+3 images par plan — première frame (`shot_NNN_a_start.jpg`), milieu
+(`shot_NNN_b_mid.jpg`), dernière frame avant le cut suivant
+(`shot_NNN_c_end.jpg`). Dans `cuts.json`, chaque plan gagne alors un objet
+`frames` avec `start`/`middle`/`end` (time + path). Le tri alphabétique des
+fichiers = ordre chronologique.

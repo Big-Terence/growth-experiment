@@ -25,3 +25,6 @@ Règles pour Claude :
   Montages très rapides : ajouter `--min-scene-len 0.15`.
 - `cuts.json` contient la durée exacte de chaque plan — l'utiliser pour répliquer
   le rythme de montage.
+- `--detailed-motion` (off par défaut) : 3 images par plan (première frame, milieu,
+  dernière frame avant le cut suivant) — à activer uniquement quand on a besoin de
+  la continuité du mouvement pour la génération, car ça triple le nombre d'images.

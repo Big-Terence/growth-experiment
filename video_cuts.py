@@ -17,6 +17,7 @@ Usage :
   python3 video_cuts.py "https://cdn.exemple.com/video.mp4" --out output/analyse
   python3 video_cuts.py video.mp4 --engine ffmpeg --ffmpeg-threshold 0.3
   python3 video_cuts.py video.mp4 --frame-pos middle --contact-sheet
+  python3 video_cuts.py video.mp4 --detailed-motion   # 3 images/plan (début/milieu/fin)
 
 Sorties (dans --out, défaut ./cuts_output) :
   cuts.json          timestamps de tous les cuts + liste des plans
@@ -150,11 +151,60 @@ def to_timecode(seconds: float) -> str:
     return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
 
 
+def grab_frame(video: Path, t: float, dest: Path,
+               retry_step: float = 0.0, retries: int = 0):
+    """Extrait une frame à t. En cas d'échec (fin de flux), recule de
+    retry_step par tentative. Retourne le temps de seek utilisé, ou None."""
+    for i in range(retries + 1):
+        seek = max(0.0, t - i * retry_step)
+        proc = run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-ss", f"{seek:.3f}", "-i", str(video),
+            "-frames:v", "1", "-q:v", "2", str(dest),
+        ])
+        if proc.returncode == 0 and dest.exists():
+            return seek
+    return None
+
+
 def extract_frames(video: Path, meta: dict, shots: list, out_dir: Path, args) -> None:
     frames_dir = out_dir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     frame_step = 1.0 / meta["fps"]
     for shot in shots:
+        if args.detailed_motion:
+            # 3 images par plan : première frame, milieu, dernière frame avant
+            # le cut suivant — pour donner la continuité du mouvement au modèle.
+            last_frame_t = max(shot["start"], shot["end"] - frame_step)
+            # Les suffixes a/b/c gardent l'ordre chronologique en tri alphabétique.
+            targets = [
+                ("start", "a_start", shot["start"], shot["start"]),
+                ("middle", "b_mid", shot["start"] + shot["duration"] / 2,
+                 shot["start"] + shot["duration"] / 2),
+                # seek une demi-frame avant la dernière frame du plan pour ne
+                # jamais attraper la première frame du plan suivant
+                ("end", "c_end", max(shot["start"], last_frame_t - 0.5 * frame_step),
+                 last_frame_t),
+            ]
+            shot["frames"] = {}
+            for key, suffix, seek_t, frame_t in targets:
+                seek_t = min(max(seek_t, 0.0), meta["duration"] - frame_step)
+                path = frames_dir / f"shot_{shot['index']:03d}_{suffix}.jpg"
+                used = grab_frame(video, seek_t, path,
+                                  retry_step=frame_step, retries=3)
+                if used is not None:
+                    shot["frames"][key] = {
+                        "time": round(frame_t if used == seek_t else used, 3),
+                        "path": str(path.relative_to(out_dir)),
+                    }
+                else:
+                    print(f"  ⚠ extraction échouée pour le plan {shot['index']} "
+                          f"({key}, t={seek_t:.3f}s)", file=sys.stderr)
+            if "start" in shot["frames"]:
+                shot["frame_time"] = shot["frames"]["start"]["time"]
+                shot["frame"] = shot["frames"]["start"]["path"]
+            continue
+
         if args.frame_pos == "start":
             # +2 frames pour éviter la frame de transition exacte au cut.
             t = shot["start"] + min(2 * frame_step, shot["duration"] * 0.25)
@@ -164,16 +214,12 @@ def extract_frames(video: Path, meta: dict, shots: list, out_dir: Path, args) ->
             t = shot["start"] + shot["duration"] / 2
         t = min(max(t, 0.0), meta["duration"] - frame_step)
         frame_path = frames_dir / f"shot_{shot['index']:03d}.jpg"
-        proc = run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-ss", f"{t:.3f}", "-i", str(video),
-            "-frames:v", "1", "-q:v", "2", str(frame_path),
-        ])
-        if proc.returncode != 0 or not frame_path.exists():
+        used = grab_frame(video, t, frame_path, retry_step=frame_step, retries=3)
+        if used is None:
             print(f"  ⚠ extraction échouée pour le plan {shot['index']} (t={t:.3f}s)",
                   file=sys.stderr)
             continue
-        shot["frame_time"] = round(t, 3)
+        shot["frame_time"] = round(used, 3)
         shot["frame"] = str(frame_path.relative_to(out_dir))
 
 
@@ -192,22 +238,40 @@ def write_storyboard(shots: list, meta: dict, out_dir: Path) -> None:
             f"({shot['duration']:.2f}s)",
             "",
         ]
-        if shot.get("frame"):
+        if shot.get("frames"):  # mode --detailed-motion : début / milieu / fin
+            f = shot["frames"]
+            cells = [
+                f"![{k}]({f[k]['path']})" if k in f else "—"
+                for k in ("start", "middle", "end")
+            ]
+            times = [f"{f[k]['time']:.3f}s" if k in f else "—"
+                     for k in ("start", "middle", "end")]
+            lines += [
+                f"| début ({times[0]}) | milieu ({times[1]}) | fin ({times[2]}) |",
+                "|---|---|---|",
+                f"| {cells[0]} | {cells[1]} | {cells[2]} |",
+                "",
+            ]
+        elif shot.get("frame"):
             lines += [f"![Plan {shot['index']}]({shot['frame']})", ""]
     (out_dir / "storyboard.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def write_contact_sheet(shots: list, out_dir: Path) -> None:
-    frames = [out_dir / s["frame"] for s in shots if s.get("frame")]
-    if not frames:
+def write_contact_sheet(shots: list, out_dir: Path, detailed: bool = False) -> None:
+    # Le glob trie alphabétiquement = ordre chronologique (suffixes a/b/c).
+    n_frames = len(sorted((out_dir / "frames").glob("shot_*.jpg")))
+    if n_frames == 0:
         return
-    cols = min(5, len(frames))
-    rows = math.ceil(len(frames) / cols)
+    # En mode détaillé : 3 colonnes → une ligne = un plan (début|milieu|fin).
+    cols = 3 if detailed else min(5, n_frames)
+    rows = math.ceil(n_frames / cols)
+    scale = 240 if detailed else 320
     sheet = out_dir / "contact_sheet.jpg"
     proc = run([
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-framerate", "1", "-i", str(out_dir / "frames" / "shot_%03d.jpg"),
-        "-vf", f"scale=320:-1,tile={cols}x{rows}",
+        "-framerate", "1", "-pattern_type", "glob",
+        "-i", str(out_dir / "frames" / "shot_*.jpg"),
+        "-vf", f"scale={scale}:-1,tile={cols}x{rows}",
         "-frames:v", "1", "-q:v", "3", str(sheet),
     ])
     if proc.returncode == 0:
@@ -235,6 +299,10 @@ def main() -> None:
                         help="durée minimale d'un plan en secondes")
     parser.add_argument("--frame-pos", choices=["start", "middle", "end"], default="start",
                         help="position de l'image extraite dans chaque plan")
+    parser.add_argument("--detailed-motion", action="store_true",
+                        help="extrait 3 images par plan (première frame, milieu, dernière "
+                             "frame avant le cut suivant) pour la continuité du mouvement ; "
+                             "ignore --frame-pos")
     parser.add_argument("--contact-sheet", action="store_true",
                         help="génère une planche contact de tous les plans")
     parser.add_argument("--quiet", action="store_true", help="sortie minimale")
@@ -283,7 +351,7 @@ def main() -> None:
     extract_frames(video, meta, shots, out_dir, args)
     write_storyboard(shots, meta, out_dir)
     if args.contact_sheet:
-        write_contact_sheet(shots, out_dir)
+        write_contact_sheet(shots, out_dir, detailed=args.detailed_motion)
 
     result = {
         "video": meta,
@@ -293,6 +361,7 @@ def main() -> None:
             "ffmpeg_threshold": args.ffmpeg_threshold,
             "min_scene_len": args.min_scene_len,
             "frame_pos": args.frame_pos,
+            "detailed_motion": args.detailed_motion,
         },
         "cut_timestamps": [round(t, 3) for t in cuts],
         "shots": shots,

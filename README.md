@@ -64,6 +64,7 @@ Sorties dans le dossier `--out` (défaut `cuts_output/`) :
 | `--ffmpeg-threshold` | `0.3` | sensibilité du moteur ffmpeg, 0–1 (plus bas = plus sensible) |
 | `--min-scene-len` | `0.25` | durée minimale d'un plan en secondes (anti faux positifs) |
 | `--frame-pos` | `start` | image extraite au début (`start`), milieu (`middle`) ou fin (`end`) du plan |
+| `--detailed-motion` | off | 3 images par plan : première frame, milieu exact, dernière frame avant le cut suivant — pour donner la continuité du mouvement au modèle de génération (3x plus d'images, à activer seulement quand nécessaire) |
 | `--detector` | `adaptive` | `content` pour le ContentDetector classique (`--content-threshold`) |
 
 S'il **manque des cuts** : baisse le seuil (`--threshold 2.0` ou `--ffmpeg-threshold 0.2`)
