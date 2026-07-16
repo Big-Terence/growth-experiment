@@ -1,9 +1,21 @@
 ---
 name: detect-cuts
-description: Détecte tous les cuts d'une vidéo (sans IA — PySceneDetect/ffmpeg) et extrait une image par plan pour construire un storyboard ordonné. Utiliser dès qu'il faut analyser les plans d'une vidéo, détecter des changements de scène, récupérer les timestamps de cuts, ou préparer des images de référence pour répliquer une vidéo virale. Args - chemin local ou URL de la vidéo.
+description: Détecte tous les cuts d'une vidéo (sans IA — PySceneDetect/ffmpeg) et extrait des images de référence ordonnées par plan (1 image, 3 avec --detailed-motion, ou raffinement adaptatif avec --extreme-motion). Utiliser dès qu'il faut analyser les plans d'une vidéo, détecter des changements de scène, récupérer les timestamps de cuts, construire un storyboard, ou capturer la continuité du mouvement de chaque plan pour répliquer/générer une vidéo virale. Args - chemin local ou URL de la vidéo.
 ---
 
 # Détection de cuts & storyboard
+
+## Choix du mode
+
+| L'utilisateur veut… | Mode |
+|---|---|
+| Les cuts, un storyboard, une image de référence par plan | défaut (1 image/plan) |
+| Analyser/décrire chaque plan avec un modèle de vision | défaut (1 image/plan) |
+| La continuité du mouvement (début/milieu/fin de chaque plan) | `--detailed-motion` |
+| Répliquer/générer la vidéo, mouvements rapides, un maximum de contexte | `--extreme-motion` |
+
+Toujours commencer par le mode défaut sauf si la demande implique la
+génération/réplication du mouvement. Ne jamais cumuler les flags entre eux.
 
 ## Étapes
 
