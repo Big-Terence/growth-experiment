@@ -25,27 +25,27 @@ sudo apt install ffmpeg        # ou : brew install ffmpeg
 pip install -r requirements.txt
 ```
 
-## Skill Claude Code disponible partout (`~/.claude/skills`)
+## Installer le CLI partout (`video-cuts`)
 
-Le dossier `.claude/skills/detect-cuts/` est **autonome** (il embarque
-`video_cuts.py` et `requirements.txt`). Dans ce repo, Claude le charge
-automatiquement. Pour l'avoir dans **toutes** tes sessions Claude Code,
-quel que soit le projet, copie-le une fois sur ta machine :
+L'outil est un CLI autonome. `./install.sh` l'installe au niveau utilisateur :
 
 ```bash
 git clone --depth 1 -b claude/video-cut-detection-kh2r4m \
   https://github.com/Big-Terence/growth-experiment /tmp/ge \
-  && mkdir -p ~/.claude/skills \
-  && rm -rf ~/.claude/skills/detect-cuts \
-  && cp -r /tmp/ge/.claude/skills/detect-cuts ~/.claude/skills/ \
-  && rm -rf /tmp/ge
+  && /tmp/ge/install.sh && rm -rf /tmp/ge
 ```
 
 (Retire `-b claude/video-cut-detection-kh2r4m` une fois la branche mergée sur main.)
 
-Ensuite, dans n'importe quel projet : « trouve les cuts de cette vidéo »
-déclenche le skill automatiquement, ou `/detect-cuts <fichier_ou_url>`
-pour forcer.
+Ça installe :
+- **le CLI** → `~/.local/bin/video-cuts`, utilisable dans n'importe quel
+  terminal : `video-cuts video.mp4 --extreme-motion` ;
+- **son manuel pour Claude Code** (skill `detect-cuts`) → `~/.claude/skills/`,
+  pour que toutes tes sessions locales sachent quand et comment appeler le CLI
+  (« trouve les cuts de cette vidéo » le déclenche ; `/detect-cuts` pour forcer).
+  `./install.sh --cli-only` si tu ne veux que le CLI.
+
+Le skill n'est qu'un manuel : le code vit uniquement dans `video_cuts.py`.
 
 ## Usage
 

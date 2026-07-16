@@ -19,26 +19,32 @@ génération/réplication du mouvement. Ne jamais cumuler les flags entre eux.
 
 ## Étapes
 
-Le script `video_cuts.py` et son `requirements.txt` vivent dans le répertoire
-de base de ce skill (indiqué au chargement) — noté `<SKILL_DIR>` ci-dessous.
-Le skill est autonome : il fonctionne dans n'importe quel projet.
+Ce skill est le manuel du CLI `video-cuts` — l'outil lui-même est un script
+indépendant, pas une partie du skill.
 
-1. Vérifier les prérequis (une seule fois par session) :
+1. Localiser le CLI, dans cet ordre :
+   - `command -v video-cuts` → installé sur la machine, utiliser `video-cuts` ;
+   - sinon `video_cuts.py` à la racine du repo courant (cas du repo
+     growth-experiment) → utiliser `python3 video_cuts.py` ;
+   - sinon, demander à l'utilisateur de l'installer : `./install.sh` depuis le
+     repo growth-experiment.
+2. Vérifier les prérequis (une seule fois par session) :
    ```bash
    which ffmpeg || sudo apt install -y ffmpeg
-   python3 -c "import scenedetect" 2>/dev/null || pip install -r "<SKILL_DIR>/requirements.txt"
+   python3 -c "import scenedetect" 2>/dev/null \
+     || pip install scenedetect opencv-python-headless numpy
    ```
-2. Lancer la détection (l'argument peut être un fichier local ou une URL http(s)) :
+3. Lancer la détection (l'argument peut être un fichier local ou une URL http(s)) :
    ```bash
-   python3 "<SKILL_DIR>/video_cuts.py" "<video>" --out output/<slug> --contact-sheet
+   video-cuts "<video>" --out output/<slug> --contact-sheet
    ```
-3. Lire `output/<slug>/cuts.json` :
+4. Lire `output/<slug>/cuts.json` :
    - `cut_timestamps` : tous les timestamps de cuts en secondes ;
    - `shots[]` : chaque plan avec `start`, `end`, `duration`, timecodes et le
      chemin de sa frame (`frames/shot_NNN.jpg`).
-4. Pour l'analyse vision : envoyer **uniquement** les `frames/shot_*.jpg` au modèle
+5. Pour l'analyse vision : envoyer **uniquement** les `frames/shot_*.jpg` au modèle
    (une image par plan) — jamais d'échantillonnage dense à N fps.
-5. Pour le storyboard : les frames sont déjà ordonnées ; `storyboard.md` est généré
+6. Pour le storyboard : les frames sont déjà ordonnées ; `storyboard.md` est généré
    automatiquement avec image + timecodes par plan.
 
 ## Si le résultat semble faux
